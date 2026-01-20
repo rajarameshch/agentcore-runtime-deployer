@@ -1,0 +1,25 @@
+agent:
+  name: "agentic-platform-supervisor"
+  entrypoint: "agent/src/app.py"
+  runtime:
+    memory_mb: 2048
+    timeout_sec: 120
+  model:
+    provider: "bedrock"
+    model_id: "anthropic.claude-3-5-sonnet"
+  tools:
+    allow:
+      - "dynamodb:GetItem"
+      - "s3:GetObject"
+      - "lambda:InvokeFunction"
+    deny:
+      - "s3:DeleteObject"
+      - "dynamodb:DeleteItem"
+  observability:
+    logs: true
+    traces: true
+    metrics: true
+  tags:
+    app: "agentic-ai-platform"
+    component: "supervisor"
+    owner: "platform-team"

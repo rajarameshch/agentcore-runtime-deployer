@@ -1,0 +1,39 @@
+name: Deploy Dev
+
+on:
+  push:
+    branches: [ main ]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy-dev:
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r agent/requirements.txt
+          pip install pytest
+      - name: Validate configs
+        run: python3 scripts/validate_config.py
+      - name: Package agent
+        run: |
+          chmod +x scripts/package_agent.sh
+          echo "ARTIFACT=$(scripts/package_agent.sh)" >> $GITHUB_ENV
+      - name: Configure AWS (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: Deploy (dev)
+        run: |
+          chmod +x scripts/deploy_agent.sh
+          scripts/deploy_agent.sh dev "$ARTIFACT"

@@ -1,0 +1,63 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Least-privilege IAM roles for AgentCore runtime (scaffold)
+
+Parameters:
+  EnvName:
+    Type: String
+    AllowedValues: [dev, test, prod]
+  LogGroupArn:
+    Type: String
+    Description: CloudWatch Log Group ARN for the runtime
+  ArtifactBucketArn:
+    Type: String
+    Description: S3 bucket ARN holding agent artifacts
+  SecretsPrefixArn:
+    Type: String
+    Description: SecretsManager ARN prefix (e.g. arn:aws:secretsmanager:region:acct:secret:agentcore/)
+
+Resources:
+  AgentCoreRuntimeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "agentcore-runtime-${EnvName}"
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+                - bedrock.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: agentcore-logs
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub "${LogGroupArn}:*"
+        - PolicyName: agentcore-read-artifacts
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                Resource: !Sub "${ArtifactBucketArn}/*"
+        - PolicyName: agentcore-read-secrets
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - secretsmanager:GetSecretValue
+                Resource: !Sub "${SecretsPrefixArn}*"
+
+Outputs:
+  AgentCoreRuntimeRoleArn:
+    Value: !GetAtt AgentCoreRuntimeRole.Arn
+    Export:
+      Name: !Sub "agentcore-runtime-role-${EnvName}"
